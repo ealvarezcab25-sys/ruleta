@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta de casos de estudio</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--cyan:#06b6d4;--gold:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#eaf2ff,#f7f9fc 55%,#e8fbff);color:var(--navy);min-height:100vh}
+header{text-align:center;padding:30px 18px 10px}.eyebrow{font-size:.82rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#2563eb}
+h1{margin:10px 0 8px;font-size:clamp(2rem,5vw,3.2rem)}header p{margin:0 auto;color:#53627a;max-width:650px;line-height:1.5}
+main{width:min(1100px,94%);margin:22px auto 50px}.panel{background:#fff;border:1px solid #e1e8f2;border-radius:24px;box-shadow:0 18px 50px #1e3a8a12;padding:clamp(18px,4vw,34px)}
+.wheel-layout{display:grid;grid-template-columns:minmax(280px,1fr) minmax(260px,.8fr);gap:35px;align-items:center}
+.wheel-wrap{position:relative;width:min(440px,82vw);aspect-ratio:1;margin:auto}canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 16px #14213d25)}
+.pointer{position:absolute;z-index:2;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:20px solid transparent;border-right:20px solid transparent;border-top:43px solid #14213d;filter:drop-shadow(0 3px 2px #0003)}
+.center-cap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;background:#fff;border:8px solid #14213d;box-shadow:0 4px 10px #0002;pointer-events:none}
+.side h2{font-size:1.55rem;margin:0 0 10px}.side p{color:#5c6b82;line-height:1.55}
+.case-list{display:grid;gap:10px;margin:20px 0}.case-chip{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;background:#f3f6fb;font-weight:700}
+.dot{width:13px;height:13px;border-radius:50%;flex:none}
+.case-chip.used{opacity:.45;text-decoration:line-through;background:#edf0f4}
+button{border:0;border-radius:13px;padding:15px 22px;font-size:1rem;font-weight:800;cursor:pointer;transition:.2s}
+button:hover{transform:translateY(-2px);filter:brightness(1.04)}button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.primary{background:linear-gradient(100deg,#2563eb,#06b6d4);color:white;width:100%;box-shadow:0 9px 20px #2563eb30}
+.secondary{background:#eaf0fb;color:#1d3b70}.hint{text-align:center;font-size:.9rem;color:#77849a;margin:12px 0 0}
+.progress{font-size:.88rem;font-weight:700;color:#2563eb;margin-top:12px;text-align:center}
+.result{display:none;margin-top:24px;animation:appear .45s ease}.result.show{display:block}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.result-head{padding:22px;border-radius:18px;background:linear-gradient(110deg,#14213d,#2454a6);color:white}
+.result-head small{opacity:.8;text-transform:uppercase;letter-spacing:.13em;font-weight:700}
+.result-head h2{font-size:clamp(1.5rem,4vw,2.2rem);margin:8px 0 0}
+.result-body{padding:22px 4px 4px}.result-body h3{color:#2563eb;margin:0 0 9px;font-size:1.15rem}
+.result-body p{font-size:1.04rem;line-height:1.75;color:#35445d;margin:0 0 20px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.actions button{flex:1;min-width:180px}
+#reset{display:none;margin-top:10px;width:100%}
+footer{text-align:center;color:#7b8798;font-size:.85rem;padding:0 15px 25px}
+@media(max-width:760px){.wheel-layout{grid-template-columns:1fr}.side{max-width:520px;margin:auto;width:100%}.wheel-wrap{width:min(390px,78vw)}}
+@media print{body{background:#fff}.wheel-layout,.actions,footer,header p{display:none!important}.panel{box-shadow:none;border:0}.result{display:block!important}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Recurso didáctico interactivo</div><h1>Ruleta de casos de estudio</h1><p>Gira la ruleta, descubre el caso seleccionado y analiza la situación. ¡Cada caso sale una sola vez!</p></header>
+<main><section class="panel">
+<div class="wheel-layout">
+<div><div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="700" height="700" aria-label="Ruleta con tres casos de estudio"></canvas><div class="center-cap"></div></div></div>
+<div class="side"><h2>¿Qué caso te tocará?</h2><p>Presiona el botón para hacer girar la ruleta. Los casos que ya hayan salido no volverán a seleccionarse hasta reiniciar la actividad.</p>
+<div class="case-list" id="caseList">
+<div class="case-chip" id="chip0"><span class="dot" style="background:#2563eb"></span>Caso de estudio 1</div>
+<div class="case-chip" id="chip1"><span class="dot" style="background:#f59e0b"></span>Caso de estudio 2</div>
+<div class="case-chip" id="chip2"><span class="dot" style="background:#0f9f8f"></span>Caso de estudio 3</div>
+</div>
+<button class="primary" id="spin">🎯 GIRAR RULETA</button><button class="secondary" id="reset">↻ REINICIAR LOS TRES CASOS</button>
+<p class="hint" id="status" aria-live="polite">La suerte está por decidir…</p><div class="progress" id="progress">Quedan 3 casos por descubrir</div></div>
+</div>
+<section class="result" id="result" aria-live="polite"><div class="result-head"><small id="result-number">Caso seleccionado</small><h2 id="result-title"></h2></div>
+<div class="result-body"><h3>Situación</h3><p id="result-description"></p><div class="actions"><button class="secondary" id="again">↻ Volver a la ruleta</button><button class="secondary" onclick="window.print()">⎙ Imprimir caso</button></div></div></section>
+</section></main><footer>Ruleta educativa · Presentación de casos de estudio</footer>
+<script>
+const cases=[
+{number:1,title:"Los estudiantes no comprenden el ciclo del agua",description:"Una maestra de cuarto grado de primaria está explicando el ciclo del agua. Aunque utiliza el libro de texto y explica el contenido en la pizarra, observa que muchos estudiantes no comprenden cómo ocurre la evaporación, la condensación y la precipitación. Los estudiantes memorizan los conceptos, pero tienen dificultades para explicar el proceso y relacionarlo con situaciones de la vida cotidiana."},
+{number:2,title:"Falta de participación en la clase",description:"Un docente de segundo grado quiere enseñar vocabulario y mejorar la lectura de sus estudiantes. Sin embargo, nota que algunos se distraen fácilmente, participan poco y muestran dificultad para recordar las palabras nuevas. El docente necesita una estrategia que convierta la clase en una experiencia más participativa, donde los estudiantes puedan aprender jugando y practicando."},
+{number:3,title:"Los estudiantes desconocen los problemas de su comunidad",description:"En un centro educativo, un docente quiere trabajar con estudiantes de secundaria el tema de la contaminación ambiental en su comunidad. Los estudiantes conocen algunos problemas, como la acumulación de basura y la contaminación de los ríos, pero no investigan sus causas ni proponen soluciones. El docente quiere desarrollar una actividad que fomente la investigación, la creatividad, el trabajo en equipo y la conciencia ambiental."}
+];
+const colors=["#2563eb","#f59e0b","#0f9f8f"],arc=Math.PI*2/3;
+const canvas=document.getElementById("wheel"),ctx=canvas.getContext("2d");
+const spinBtn=document.getElementById("spin"),resetBtn=document.getElementById("reset"),againBtn=document.getElementById("again");
+const result=document.getElementById("result"),status=document.getElementById("status"),progress=document.getElementById("progress");
+let rotation=0,spinning=false,remaining=[];
+function shuffle(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function draw(){
+ const cx=350,cy=350,r=325;ctx.clearRect(0,0,700,700);
+ for(let i=0;i<3;i++){const start=rotation-Math.PI/2+i*arc,end=start+arc;
+ ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,end);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();ctx.lineWidth=8;ctx.strokeStyle="#fff";ctx.stroke();
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(start+arc/2);ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="bold 34px Arial";ctx.shadowColor="#0004";ctx.shadowBlur=4;ctx.fillText("CASO DE",175,-12);ctx.font="bold 48px Arial";ctx.fillText(String(i+1),175,45);ctx.restore();}
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.lineWidth=12;ctx.strokeStyle="#14213d";ctx.stroke();
+}
+function updateProgress(){
+ progress.textContent=remaining.length===0?"¡Los tres casos ya fueron presentados!":`Quedan ${remaining.length} de 3 casos por descubrir`;
+ cases.forEach((c,i)=>document.getElementById("chip"+i).classList.toggle("used",!remaining.includes(i)));
+}
+function showCase(index){
+ const c=cases[index];document.getElementById("result-number").textContent="Caso de estudio "+c.number;
+ document.getElementById("result-title").textContent=c.title;document.getElementById("result-description").textContent=c.description;
+ result.classList.add("show");status.textContent="¡Caso "+c.number+" seleccionado! Este caso ya no volverá a salir.";
+ updateProgress();
+ if(remaining.length===0){spinBtn.disabled=true;spinBtn.textContent="TODOS LOS CASOS PRESENTADOS";resetBtn.style.display="block";status.textContent="¡Excelente! Ya presentaste los tres casos. Reinicia si deseas comenzar otra ronda.";}
+ result.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function spin(){
+ if(spinning||remaining.length===0)return;
+ spinning=true;spinBtn.disabled=true;result.classList.remove("show");status.textContent="La ruleta está girando…";
+ const chosen=remaining[0];
+ // El puntero superior debe quedar en el centro del sector correspondiente al caso elegido.
+ const desired=((Math.PI*2-(chosen+0.5)*arc)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+ const current=((rotation%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+ const delta=((desired-current)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)+(Math.PI*2)*(5+Math.floor(Math.random()*3));
+ const start=rotation,duration=4300,startTime=performance.now();
+ function frame(now){const t=Math.min(1,(now-startTime)/duration),ease=1-Math.pow(1-t,4);rotation=start+delta*ease;draw();
+ if(t<1)requestAnimationFrame(frame);else{spinning=false;remaining.shift();spinBtn.disabled=false;showCase(chosen);}}
+ requestAnimationFrame(frame);
+}
+function reset(){remaining=shuffle([0,1,2]);spinBtn.disabled=false;spinBtn.textContent="🎯 GIRAR RULETA";resetBtn.style.display="none";result.classList.remove("show");status.textContent="Nueva ronda: los tres casos están disponibles.";updateProgress();}
+spinBtn.addEventListener("click",spin);resetBtn.addEventListener("click",reset);
+againBtn.addEventListener("click",()=>{result.classList.remove("show");status.textContent=remaining.length? "Puedes girar para descubrir el siguiente caso.":"Ya se presentaron todos los casos.";window.scrollTo({top:0,behavior:"smooth"});});
+reset();draw();
+</script></body></html>
